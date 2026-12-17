@@ -42,6 +42,12 @@ cargo test
 cargo build --release
 ```
 
+## 새 PC 원샷 자동 세팅 프롬프트
+
+다른 PC의 Antigravity(또는 코딩 에이전트)에 그대로 붙여넣어 바로 세팅할 수 있습니다:
+- 한국어 프롬프트: [`prompts/SETUP_PROMPT_KR.md`](./prompts/SETUP_PROMPT_KR.md)
+- English Prompt: [`prompts/SETUP_PROMPT_EN.md`](./prompts/SETUP_PROMPT_EN.md)
+
 ## 라이선스
 
 MIT

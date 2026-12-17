@@ -43,6 +43,12 @@ cargo test
 cargo build --release
 ```
 
+## One-Shot New Machine Setup Prompts
+
+Copy and paste directly into Antigravity or your coding agent on a new PC:
+- English: [`prompts/SETUP_PROMPT_EN.md`](./prompts/SETUP_PROMPT_EN.md)
+- 한국어: [`prompts/SETUP_PROMPT_KR.md`](./prompts/SETUP_PROMPT_KR.md)
+
 ## License
 
 MIT
