@@ -247,7 +247,8 @@ bun test
   }
 
   /**
-   * 전체 동기화: 보안 검증 -> 자동 재평가 -> SNN 재학습 -> skills.json 갱신 -> D:\synapse\.agents\skills 미러링
+   * 전체 동기화: 보안 검증 -> 자동 재평가 -> SNN 재학습 -> Obsidian skills.json 갱신 (단일 원본 SSOT)
+   * (워크스페이스 미러링은 기본 비활성화; --mirror 명시 시에만 수행)
    */
   public sync(options: { strict?: boolean; mirrorWorkspace?: boolean } = {}): SyncSkillsResult {
     const evalOutput = this.evaluate({ forceAll: true, runNativeSecurityScan: true });
@@ -294,9 +295,9 @@ bun test
     };
     writeFileSync(this.paths.registryJsonPath, JSON.stringify(registryPayload, null, 2), "utf8");
 
-    // 2) D:\synapse\.agents\skills\에 시냅스 코어 + 라우터 미러링 (보안 통과 스킬만)
+    // 2) 기본값은 Obsidian 단일 원본만 유지 (mirrorWorkspace: true 명시 시에만 미러링)
     const mirroredToWorkspace: string[] = [];
-    if (options.mirrorWorkspace !== false) {
+    if (options.mirrorWorkspace === true) {
       mkdirSync(this.paths.synapseWorkspaceSkillsDir, { recursive: true });
       for (const s of activeSkills) {
         if (blockedSet.has(s.id)) continue;

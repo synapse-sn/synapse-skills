@@ -31,7 +31,7 @@ function printHelp(): void {
       "  disable <skillId>                  활성 스킬 안전 아카이브 격리",
       "  rollback <skillId>                 직전 정상 평가 스냅샷으로 복원",
       "  new <skillId> [설명]               Obsidian 원본에 신규 스킬 템플릿 생성",
-      "  sync [--strict]                    전체 평가·보안·SNN 재학습·skills.json·워크스페이스 동기화",
+      "  sync [--strict] [--mirror]         전체 평가·보안·SNN 재학습·Obsidian skills.json 동기화 (기본: Obsidian 전용)",
       "  telemetry                          시계열 라우팅 드리프트·채택/무시율·하드 네거티브 현황 조회",
       "  evolve                             암묵적 피드백 기반 회귀 게이트 자기개선(R-STDP + 가소성) 실행",
       "  watch                              Obsidian 원본 실시간 감시 및 수정 즉시 재평가",
@@ -202,15 +202,20 @@ async function main(): Promise<void> {
 
   if (cmd === "sync") {
     const strict = args.includes("--strict");
-    const res = controller.sync({ strict, mirrorWorkspace: true });
+    const mirrorWorkspace = args.includes("--mirror");
+    const res = controller.sync({ strict, mirrorWorkspace });
     if (res.strictBlocked) {
       process.stderr.write(
         `⛔ 엄격 모드(--strict) 동기화 차단: 보안 차단 ${res.evalOutput.blockedSkillIds.length}건 또는 60점 미만 스킬이 존재합니다.\n`
       );
       process.exit(1);
     }
+    const mirrorNote =
+      res.mirroredToWorkspace.length > 0
+        ? ` | 미러 ${res.mirroredToWorkspace.length}개`
+        : " | Obsidian 단일 연결";
     process.stdout.write(
-      `✅ 동기화 완료 | 레지스트리 ${res.registryCount}개 | 1단계 ~${res.evalOutput.topLevelTokenTotal}토큰 | 워크스페이스 미러 ${res.mirroredToWorkspace.length}개 (${res.mirroredToWorkspace.join(", ")})\n`
+      `✅ 동기화 완료 | 레지스트리 ${res.registryCount}개 | 1단계 ~${res.evalOutput.topLevelTokenTotal}토큰${mirrorNote}\n`
     );
     return;
   }
