@@ -1,0 +1,58 @@
+{
+  "name": "synapse-skills",
+  "version": "0.1.0",
+  "description": "Zero-Token Int8 SNN v3.1 Skill Controller, Time-Series LIF, Self-Improvement, 6-Rule Fail-Closed Security Gate & Native Rust PreInvocation Hook",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "synapse-skills": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "hook",
+    "README.md",
+    "README.ko.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bun build index.ts --outfile dist/index.js --target bun && bun build cli.ts --outfile dist/cli.js --target bun && bun build src/hook.ts --outfile dist/skills-hook.js --target bun && tsc -p tsconfig.build.json",
+    "prepublishOnly": "bun run build",
+    "test": "bun test tests"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/synapse-sn/synapse-skills.git"
+  },
+  "homepage": "https://github.com/synapse-sn/synapse-skills#readme",
+  "bugs": {
+    "url": "https://github.com/synapse-sn/synapse-skills/issues"
+  },
+  "keywords": [
+    "synapse",
+    "skills",
+    "snn",
+    "spiking-neural-network",
+    "router",
+    "security-gate",
+    "obsidian",
+    "agent-skills",
+    "rust",
+    "bun"
+  ],
+  "author": "Vesper",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.8.7",
+    "typescript": "^5.6.3"
+  }
+}
