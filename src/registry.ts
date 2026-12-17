@@ -171,7 +171,7 @@ function collectCompanionScripts(skillDir: string): string[] {
   return scripts;
 }
 
-function loadSkillFile(filePath: string, rootDir: string, zone: SkillEntry["zone"]): SkillEntry {
+export function loadSkillFile(filePath: string, rootDir: string, zone: SkillEntry["zone"]): SkillEntry {
   const rawContent = readFileSync(filePath, "utf8");
   const { meta, body } = parseSkillFrontmatter(rawContent);
   const relParts = relative(rootDir, filePath).split(/[\\/]+/);

@@ -34,6 +34,7 @@ function printHelp(): void {
       "  sync [--strict] [--mirror]         전체 평가·보안·SNN 재학습·Obsidian skills.json 동기화 (기본: Obsidian 전용)",
       "  telemetry                          시계열 라우팅 드리프트·채택/무시율·하드 네거티브 현황 조회",
       "  evolve                             암묵적 피드백 기반 회귀 게이트 자기개선(R-STDP + 가소성) 실행",
+      "  propose [--create]                 미발화 반복 패턴 자동 스킬 제안 및 기존 스킬 통합 가능성 평가",
       "  watch                              Obsidian 원본 실시간 감시 및 수정 즉시 재평가",
       "  hook                               Antigravity PreInvocation 훅 모드 (stdin -> stdout)",
       "",
@@ -252,6 +253,33 @@ async function main(): Promise<void> {
       }
     }
     if (!res.regressionPassed) process.exit(1);
+    return;
+  }
+
+  if (cmd === "propose") {
+    const createDrafts = args.includes("--create");
+    const rep = controller.propose({ createDrafts });
+    process.stdout.write(
+      `[Synapse Skills Propose] 미발화 분석 ${rep.unmatchedAnalyzed}건 | 신규/보강 제안 ${rep.proposals.length}건 | 기존 통합 후보 ${rep.consolidations.length}건\n`
+    );
+    if (rep.consolidations.length === 0) {
+      process.stdout.write("  ✅ 기존 스킬 통합·중첩 경보 없음 (모두 명확히 분리됨)\n");
+    } else {
+      process.stdout.write("  [기존 스킬 통합 평가]\n");
+      for (const c of rep.consolidations) {
+        process.stdout.write(
+          `    - [${c.verdict}] ${c.skillA} <-> ${c.skillB} (종합 ${Math.round(c.mergeScore * 100)}%, SNN ${Math.round(c.snnCosineSim * 100)}%, 어휘 ${Math.round(c.lexicalJaccard * 100)}%, 합산 ${c.combinedLines}줄)\n      ↳ ${c.recommendation}\n`
+        );
+      }
+    }
+    if (rep.proposals.length > 0) {
+      process.stdout.write("  [자동 스킬 생성/보강 제안]\n");
+      for (const p of rep.proposals) {
+        process.stdout.write(
+          `    - [${p.decision}] ${p.proposedId} (반복 ${p.clusterQueries.length}회 · 키워드: ${p.keywords.join(", ")})\n      ↳ ${p.rationale}${p.draftFilePath ? `\n      ↳ 초안 생성됨: ${p.draftFilePath}` : ""}\n`
+        );
+      }
+    }
     return;
   }
 

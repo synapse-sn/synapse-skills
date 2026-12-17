@@ -8,6 +8,7 @@ export * from "./securityGate";
 export * from "./snnSelector";
 export * from "./timeseries";
 export * from "./selfImprove";
+export * from "./skillSynthesis";
 export * from "./evaluator";
 export * from "./controller";
 export * from "./hook";

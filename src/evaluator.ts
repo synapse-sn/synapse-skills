@@ -10,6 +10,7 @@ import { SKILL_CONTROLLER_LIMITS, type SkillControllerPaths } from "./config";
 import { runSkillSecurityGate } from "./securityGate";
 import { loadSnnWeights, routeWithSnn, saveSnnWeights, trainSnnSelector } from "./snnSelector";
 import { loadHardNegatives } from "./selfImprove";
+import { evaluateSkillConsolidation } from "./skillSynthesis";
 import { analyzeTimeseriesDrift, computeEvalScoreTrend, loadRecentTelemetry } from "./timeseries";
 import type {
   SkillEntry,
@@ -370,8 +371,9 @@ export function evaluateAllSkills(
       appendFileSync(paths.evalHistoryPath, `${JSON.stringify(entry)}\n`, "utf8");
     }
 
-    // Obsidian 열람용 마크다운 리포트 자동 작성 (시계열 추세 & 드리프트 요약 포함)
-    writeMarkdownEvalReport(paths, results, topLevelTokenTotal, globalBudgetExceeded, now);
+    // Obsidian 열람용 마크다운 리포트 자동 작성 (시계열 추세 & 드리프트 & 통합 평가 포함)
+    const consolidations = evaluateSkillConsolidation(activeSkills, snnStore);
+    writeMarkdownEvalReport(paths, results, topLevelTokenTotal, globalBudgetExceeded, now, consolidations);
   }
 
   return {
@@ -389,7 +391,8 @@ function writeMarkdownEvalReport(
   results: SkillEvalResult[],
   topLevelTokenTotal: number,
   globalBudgetExceeded: boolean,
-  evaluatedAt: string
+  evaluatedAt: string,
+  consolidations: ReturnType<typeof evaluateSkillConsolidation> = []
 ): void {
   const reportPath = paths.evalReportPath;
   const avg =
@@ -468,6 +471,18 @@ function writeMarkdownEvalReport(
     }
   } else {
     lines.push("- ✅ 오탐 자석/반복 미탐 드리프트 경보 없음");
+  }
+
+  lines.push("", "## 기존 스킬 통합 평가 (Consolidation)");
+  if (consolidations.length === 0) {
+    lines.push("- ✅ 모든 관리 스킬의 SNN 시냅스·어휘 경계가 명확히 분리되어 있습니다(통합·중첩 경보 0건).");
+  } else {
+    for (const c of consolidations.slice(0, 8)) {
+      const icon = c.verdict === "MERGE_CANDIDATE" ? "🔀" : "⚠️";
+      lines.push(
+        `- ${icon} **\`${c.skillA}\` ↔ \`${c.skillB}\`** (종합 ${Math.round(c.mergeScore * 100)}% · SNN ${Math.round(c.snnCosineSim * 100)}% · 어휘 ${Math.round(c.lexicalJaccard * 100)}% · 합산 ${c.combinedLines}줄): ${c.recommendation}`
+      );
+    }
   }
 
   writeFileSync(reportPath, `${lines.join("\n")}\n`, "utf8");

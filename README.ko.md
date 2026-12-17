@@ -114,6 +114,7 @@ cargo build --release --manifest-path hook/Cargo.toml
 | `sync [--strict] [--mirror]` | 보안 + 평가 + SNN 재학습 + Obsidian `skills.json` 동기화 (기본값: Obsidian 단일 연결) |
 | `telemetry` | 시계열 채택/무시율, 오탐 자석 드리프트 경보, 하드 네거티브 누적 현황 조회 |
 | `evolve` | 암묵적 피드백 기반 회귀 게이트 자기개선(온라인 R-STDP + 내재적 가소성) 실행 |
+| `propose [--create]` | 반복 미발화 패턴 기반 자동 스킬 초안 제안 및 기존 스킬 쌍 통합 가능성(Consolidation) 전수 평가 |
 | `enable <skillId>` | 아카이브 스킬을 보안 게이트 통과 후 `_managed/`로 활성화 |
 | `disable <skillId>` | 관리 스킬을 삭제 없이 `_archive_skills/`로 안전 격리 |
 | `rollback <skillId>` | `.skill_snapshots/`의 직전 정상 버전으로 원클릭 복구 |
@@ -186,6 +187,43 @@ should_trigger:
 should_not_trigger:
   - "오늘 점심 뭐 먹지?"
 ---
+```
+
+---
+
+## 새 스킬 추가 · 수정 · 자동 통합 가이드 (단계별)
+
+### 1. Obsidian SSOT에 새 스킬 생성
+```bash
+bun run cli.ts new my-domain-skill "이 스킬을 언제 사용하는지 1줄 설명"
+```
+`<ObsidianVault>/ai agent/skills/_managed/my-domain-skill/SKILL.md`에 표준 Frontmatter 템플릿이 생성되고 초기 평가가 실행됩니다. Obsidian 앱에서 직접 폴더와 `SKILL.md`를 만들거나 편집해도 동일하게 동작합니다.
+
+### 2. 트리거 및 본문 작성 팁
+- 호출 시 토큰 효율을 위해 본문은 **40~120줄** 내외로 간결하게 작성합니다.
+- `should_trigger`에 실제 사용할 자연어 요청 **3~4개**, `should_not_trigger`에 타 도메인/잡담 예시 **2~3개**를 넣으면 Int8 SNN 경계가 정밀하게 학습됩니다.
+- 상호배타 스택은 `conflicts_with`에, 순차 워크플로우는 `next_skill`에 지정합니다.
+
+### 3. 보안 검증 · 100점 평가 · SNN 재학습 반영
+```bash
+bun run cli.ts sync --strict
+```
+6대 Fail-Closed 보안 게이트, 수정 전 `.skill_snapshots/` 자동 백업, 100점 5축 평가, `.skill_snn_weights.json` 재학습, `SKILL_EVAL_REPORT.md` 갱신이 한 번에 수행됩니다. Obsidian 편집 즉시 자동 실행하려면 `bun run cli.ts watch`를 켜 두세요.
+
+### 4. 라우팅 확인 · 자동 스킬 생성/통합 평가 · 원클릭 롤백
+```bash
+# 실제 자연어 프롬프트로 SNN 발화 확인
+bun run cli.ts route "테스트할 요청 문장"
+
+# 미발화 반복 패턴 자동 스킬 제안 + 기존 스킬 통합 가능성(Consolidation) 전수 평가
+bun run cli.ts propose
+bun run cli.ts propose --create   # 보안·회귀 게이트 통과 초안을 _archive_skills/에 격리 생성
+
+# 검토 완료된 초안이나 아카이브 스킬을 보안 검증 후 활성화
+bun run cli.ts enable draft-my-domain
+
+# 수정 후 점수가 떨어지거나 문제가 생기면 직전 스냅샷으로 즉시 복구
+bun run cli.ts rollback my-domain-skill
 ```
 
 ---

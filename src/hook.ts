@@ -213,8 +213,9 @@ export function handlePreInvocationHook(
       timeseries: state.turnContext,
     });
 
-    // 라우팅 텔레메트리 기록 (발화 시에만 경량 기록)
-    if (routed.matches.length > 0) {
+    // 라우팅 텔레메트리 기록 (발화 시 또는 미발화 복합 도메인 문장일 때 경량 기록 -> 자동 스킬 생성 입력)
+    const tokenCount = prompt.trim().split(/\s+/).filter((w) => w.length >= 2).length;
+    if (routed.matches.length > 0 || (tokenCount >= 3 && prompt.length >= 12)) {
       appendRouteTelemetry(telemetryPath, {
         ts: new Date().toISOString(),
         conversationId: input.conversationId || "unknown",

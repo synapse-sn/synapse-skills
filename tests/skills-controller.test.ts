@@ -16,6 +16,8 @@ import {
   appendRouteTelemetry,
   extractImplicitFeedbackFromTranscript,
   applySelfImprovementWithGate,
+  evaluateSkillConsolidation,
+  synthesizeAndEvaluateSkills,
   loadSnnWeights,
 } from "../src";
 
@@ -535,5 +537,64 @@ description: 짧음
     const updatedGpui = updatedStore.neurons.find((n) => n.skillId === "gpui-tailwind-ui")!;
     expect(updatedGpui.threshold).toBeGreaterThan(store.neurons.find((n) => n.skillId === "gpui-tailwind-ui")!.threshold);
     expect(Object.keys(updatedGpui.deltaWeights || {}).length).toBeGreaterThan(0);
+  });
+
+  test("자동 스킬 생성(propose --create) 및 기존 스킬 통합 가능성(Consolidation) 평가 검증", () => {
+    controller.evaluate({ forceAll: true, runNativeSecurityScan: false });
+    const store = loadSnnWeights(controller.paths.snnWeightsPath)!;
+    const activeSkills = controller.list(false);
+
+    // 1) 기존 스킬 중 중복 스킬을 하나 의도적으로 추가해 MERGE_CANDIDATE 탐지 확인
+    const dupDir = join(controller.paths.managedSkillsDir, "gestalt-dark-cards");
+    mkdirSync(dupDir, { recursive: true });
+    writeFileSync(
+      join(dupDir, "SKILL.md"),
+      `---
+name: gestalt-dark-cards
+description: 게슈탈트 AI 디자인 이념과 Vesper DSP 다크 위젯 토큰으로 카드 UI를 설계한다.
+tier: design
+visibility: managed
+aliases: [gestalt-cards, dsp-cards]
+tags: [gestalt, design, ui, dsp, vesper, dark-theme, tokens]
+should_trigger:
+  - "게슈탈트 다크 카드 위젯 만들어줘"
+should_not_trigger:
+  - "오늘 날씨 어때?"
+---
+# Gestalt Dark Cards
+게슈탈트 6대 원칙과 Vesper DSP 다크 토큰(#0E0E10, #FF5A00)을 적용해 카드 UI를 설계한다.
+`,
+      "utf8"
+    );
+    controller.evaluate({ forceAll: true, runNativeSecurityScan: false });
+    const storeWithDup = loadSnnWeights(controller.paths.snnWeightsPath)!;
+    const skillsWithDup = controller.list(false);
+
+    const consolidations = evaluateSkillConsolidation(skillsWithDup, storeWithDup);
+    expect(
+      consolidations.some(
+        (c) =>
+          c.verdict === "MERGE_CANDIDATE" &&
+          ((c.skillA === "gestalt-dsp-design" && c.skillB === "gestalt-dark-cards") ||
+            (c.skillB === "gestalt-dsp-design" && c.skillA === "gestalt-dark-cards"))
+      )
+    ).toBe(true);
+
+    // 2) 미발화 반복 도메인 쿼리 3회 -> 신규 초안(_archive_skills/draft-*) 안전 생성 + 보안/회귀 통과 검증
+    const rep = synthesizeAndEvaluateSkills(activeSkills, store, controller.paths, {
+      createDrafts: true,
+      extraUnmatchedQueries: [
+        "Kubernetes Helm 차트 오토스케일링 배포 설정해줘",
+        "Kubernetes 파드 헬스체크랑 Helm 매니페스트 고쳐줘",
+        "Kubernetes 클러스터 Helm 릴리즈 롤백 설정해줘",
+      ],
+    });
+    expect(rep.proposals.length).toBeGreaterThanOrEqual(1);
+    const k8sProp = rep.proposals[0];
+    expect(k8sProp.decision).toBe("CREATE_DRAFT");
+    expect(k8sProp.securityBlocked).toBe(false);
+    expect(k8sProp.regressionSafe).toBe(true);
+    expect(k8sProp.draftFilePath).toBeDefined();
+    expect(existsSync(k8sProp.draftFilePath!)).toBe(true);
   });
 });

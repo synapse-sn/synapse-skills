@@ -1,6 +1,6 @@
 {
   "name": "synapse-skills",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Zero-Token Int8 SNN v3.1 Skill Controller, Time-Series LIF, Self-Improvement, 6-Rule Fail-Closed Security Gate & Native Rust PreInvocation Hook",
   "type": "module",
   "main": "dist/index.js",

@@ -207,6 +207,49 @@ export interface SelfImproveResult {
   message: string;
 }
 
+export interface ConsolidationCandidate {
+  skillA: string;
+  skillB: string;
+  /** SNN 20-bit 희소 양수 시냅스 코사인 유사도 (0..1) */
+  snnCosineSim: number;
+  /** 태그·별칭·설명 자카드 중복도 (0..1) */
+  lexicalJaccard: number;
+  /** 통합 종합 점수 (0..1) */
+  mergeScore: number;
+  /** 합산 본문 줄 수 */
+  combinedLines: number;
+  /** conflicts_with 상호배타 여부 */
+  mutuallyExclusive: boolean;
+  /** 판정: 통합 권장 / 경계 분리 권장 */
+  verdict: "MERGE_CANDIDATE" | "OVERLAP_WARN";
+  recommendation: string;
+}
+
+export interface SkillDraftProposal {
+  proposedId: string;
+  clusterQueries: string[];
+  keywords: string[];
+  /** 기존 스킬 대비 최대 유사도 및 대상 */
+  closestSkillId: string | null;
+  closestSimilarity: number;
+  /** 3방향 판정: 신규 초안 생성 / 기존 스킬 보강 / 기존 스킬 통합 재편 */
+  decision: "CREATE_DRAFT" | "ENRICH_EXISTING" | "MERGE_INTO_NEW";
+  /** --create 실행 시 생성된 격리 초안 경로(_archive_skills/draft-*) */
+  draftFilePath?: string;
+  /** 생성 초안 보안 게이트 통과 여부 */
+  securityBlocked?: boolean;
+  /** 기존 스킬 회귀 훼손 여부 (true면 충돌 없음) */
+  regressionSafe?: boolean;
+  rationale: string;
+}
+
+export interface SynthesisAndConsolidationReport {
+  unmatchedAnalyzed: number;
+  proposals: SkillDraftProposal[];
+  consolidations: ConsolidationCandidate[];
+  createdDrafts: string[];
+}
+
 export interface SkillEvalStateCache {
   version: number;
   updatedAt: string;

@@ -23,6 +23,7 @@ import { scanObsidianSkills } from "./registry";
 import { runSkillSecurityGate } from "./securityGate";
 import { loadSnnWeights, routeWithSnn, type RouteWithSnnOptions } from "./snnSelector";
 import { applySelfImprovementWithGate, loadHardNegatives } from "./selfImprove";
+import { synthesizeAndEvaluateSkills } from "./skillSynthesis";
 import {
   analyzeTimeseriesDrift,
   computeEvalScoreTrend,
@@ -32,6 +33,7 @@ import type {
   ImplicitFeedbackEvent,
   SelfImproveResult,
   SnnRouteResult,
+  SynthesisAndConsolidationReport,
 } from "./types";
 
 export interface SyncSkillsResult {
@@ -112,6 +114,19 @@ export class SynapseSkillController {
         }));
 
     return applySelfImprovementWithGate(store, activeSkills, events, this.paths, { persist: true });
+  }
+
+  /** 시계열 미발화 클러스터 기반 자동 스킬 생성 제안 + 기존 스킬 통합(Consolidation) 전수 평가 */
+  public propose(
+    options: { createDrafts?: boolean; extraUnmatchedQueries?: string[] } = {}
+  ): SynthesisAndConsolidationReport {
+    const activeSkills = this.list(false);
+    let store = loadSnnWeights(this.paths.snnWeightsPath);
+    if (!store) {
+      const out = this.evaluate({ writeReport: true, runNativeSecurityScan: false });
+      store = out.snnStore;
+    }
+    return synthesizeAndEvaluateSkills(activeSkills, store, this.paths, options);
   }
 
   /** 아카이브(_archive_skills) -> 관리 영역(skills/_managed) 활성화 (보안 게이트 필수 통과) */

@@ -114,6 +114,7 @@ Run commands via `bun run cli.ts <command>` (or `bun run skills <command>` insid
 | `sync [--strict] [--mirror]` | Full security + eval + SNN retrain + Obsidian `skills.json` sync (default: Obsidian-only) |
 | `telemetry` | Inspect time-series adoption/ignore rates, drift alerts & hard-negative counts |
 | `evolve` | Run regression-gated online R-STDP & intrinsic plasticity self-improvement |
+| `propose [--create]` | Cluster repeated unmatched prompts into new skill proposals & evaluate consolidation across existing skills |
 | `enable <skillId>` | Move an archived skill into `_managed/` after passing the security gate |
 | `disable <skillId>` | Safely archive a managed skill into `_archive_skills/` (zero deletion) |
 | `rollback <skillId>` | Restore the previous verified snapshot from `.skill_snapshots/` |
@@ -186,6 +187,43 @@ should_trigger:
 should_not_trigger:
   - "What should I eat for lunch today?"
 ---
+```
+
+---
+
+## How to Add, Update & Consolidate Skills (Step-by-Step)
+
+### 1. Create a New Skill in Obsidian SSOT
+```bash
+bun run cli.ts new my-domain-skill "Concise description of when to use this skill"
+```
+This creates `<ObsidianVault>/ai agent/skills/_managed/my-domain-skill/SKILL.md` with compliant YAML frontmatter and immediately runs an initial evaluation. You can also create or edit `SKILL.md` directly inside Obsidian.
+
+### 2. Author Triggers & Concise Instructions
+- Keep body instructions concise (**40–120 lines**) so on-demand token cost stays minimal.
+- Add **3–4 realistic `should_trigger`** phrases and **2–3 `should_not_trigger`** phrases (including casual chat) so the Int8 SNN learns crisp boundaries.
+- Add `conflicts_with` for mutually exclusive stacks (e.g., `gpui-tailwind-ui` vs `svelte5-tailwind-ui`) and `next_skill` for sequential workflows.
+
+### 3. Validate Security, Score & Retrain SNN
+```bash
+bun run cli.ts sync --strict
+```
+This runs the 6-rule Fail-Closed security gate, saves a pre-edit rollback snapshot to `.skill_snapshots/`, scores the skill on the 100-point rubric, retrains `.skill_snn_weights.json`, and updates `SKILL_EVAL_REPORT.md`. To automate this on every save in Obsidian, run `bun run cli.ts watch`.
+
+### 4. Test Routing, Evaluate Consolidation & Rollback if Needed
+```bash
+# Verify routing latency & fired skills
+bun run cli.ts route "your test prompt here"
+
+# Detect repeated unmatched patterns & check whether existing skills can be merged
+bun run cli.ts propose
+bun run cli.ts propose --create   # Generates security- & regression-checked drafts in _archive_skills/
+
+# Promote an approved draft or archived skill after security check
+bun run cli.ts enable draft-my-domain
+
+# One-click rollback if an edit caused a score drop or regression
+bun run cli.ts rollback my-domain-skill
 ```
 
 ---

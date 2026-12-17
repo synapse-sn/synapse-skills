@@ -1012,7 +1012,8 @@ pub fn handle_pre_invocation(
         state.turn_context.as_ref(),
     );
 
-    if !routed.matches.is_empty() {
+    let token_count = prompt.split_whitespace().filter(|w| w.chars().count() >= 2).count();
+    if !routed.matches.is_empty() || (token_count >= 3 && prompt.chars().count() >= 12) {
         let preview: String = prompt.chars().take(80).collect();
         let ids: Vec<&str> = routed.matches.iter().map(|m| m.skill_id.as_str()).collect();
         append_telemetry_line(
